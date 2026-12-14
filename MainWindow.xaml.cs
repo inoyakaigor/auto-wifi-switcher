@@ -96,19 +96,21 @@ public sealed partial class MainWindow : Window
 
 	public void ShowWindow()
 	{
-		// A window that was never shown opens maximized; give it a normal size, centered, on first show.
+		AppWindow.Show();
+		Activate();
+
+		// A window that was never shown comes up maximized. Restore() only works once the
+		// window is visible, so un-maximize after Show, then set a normal size, centered.
 		if (!_shownOnce)
 		{
 			_shownOnce = true;
-			if (AppWindow.Presenter is OverlappedPresenter presenter)
+			if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } presenter)
 				presenter.Restore();
 			var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
 			var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 			int w = (int)(560 * scale), h = (int)(680 * scale);
 			AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
 		}
-		AppWindow.Show();
-		Activate();
 		_ = _watcher.ScanAsync();
 	}
 
