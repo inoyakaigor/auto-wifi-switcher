@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <WindowsPackageType>None</WindowsPackageType>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>AutoWiFiSwitcher</RootNamespace>
+    <AssemblyName>AutoWiFiSwitcher</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Version from the build time: yy.M.d.HHmm (HHmm grows during the day). -->
+    <Version>$([System.DateTime]::Now.ToString('yy.M.d')).$([System.DateTime]::Now.ToString('HHmm'))</Version>
+
+    <!-- Framework-dependent: the installer downloads .NET 10 and Windows App Runtime 2.0 when missing. -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <SelfContained>false</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+    <Content Include="Assets\*.ico;Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.2-dev.22" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7463" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.0.1" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.3" />
+  </ItemGroup>
+
+  <!--
+    The resource index (*.pri) lands in the build output but not in publish. Without it
+    the installed app cannot load compiled XAML and dies with XamlParseException.
+  -->
+  <Target Name="AddXamlResourcesToPublish" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <Error Condition="!Exists('$(OutDir)$(TargetName).pri')"
+           Text="$(OutDir)$(TargetName).pri not found. The published app cannot load XAML without it." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)$(TargetName).pri" RelativePath="$(TargetName).pri" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Windows App SDK drags in WebView2 and an ML stack the app never touches: ~60 MB. -->
+  <Target Name="RemoveUnwantedRuntimeFiles" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <UnwantedFiles Include="$(TargetDir)Microsoft.Windows.AI.*;$(TargetDir)Microsoft.ML.OnnxRuntime*;$(TargetDir)onnxruntime.dll;$(TargetDir)DirectML.dll;$(TargetDir)Microsoft.Web.WebView2*;$(TargetDir)WebView2Loader.dll;$(TargetDir)runtimes\win-x64\native\WebView2Loader.dll;$(TargetDir)Microsoft.VisualBasic.dll" />
+      <UnwantedFiles Include="$(PublishDir)Microsoft.Windows.AI.*;$(PublishDir)Microsoft.ML.OnnxRuntime*;$(PublishDir)onnxruntime.dll;$(PublishDir)DirectML.dll;$(PublishDir)Microsoft.Web.WebView2*;$(PublishDir)WebView2Loader.dll;$(PublishDir)runtimes\win-x64\native\WebView2Loader.dll;$(PublishDir)Microsoft.VisualBasic.dll" />
+    </ItemGroup>
+    <Delete Files="@(UnwantedFiles)" ContinueOnError="true" />
+    <RemoveDir Directories="$(PublishDir)runtimes" ContinueOnError="true" Condition="'$(PublishDir)' != ''" />
+  </Target>
+</Project>

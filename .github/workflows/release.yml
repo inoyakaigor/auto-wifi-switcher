@@ -1,0 +1,56 @@
+# The release is the last successful build of the day. Nothing is built here:
+# the installer artifact of the newest green build.yml run is published as is.
+name: Daily release
+
+on:
+  schedule:
+    # 21:00 UTC. The time zone does not matter, only that it runs once a day.
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # Needed to download an artifact from another workflow run.
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Find the last successful installer build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml \
+                 --branch master --status success --limit 1 \
+                 --json databaseId -q '.[0].databaseId')
+          if [ -z "$id" ]; then
+            echo "No successful builds, nothing to release."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: AutoWiFiSwitcher-setup
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+
+      # The version is the build timestamp, so every build has its own tag.
+      # If there were no commits today the tag already exists and the job exits quietly.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(ls AutoWiFiSwitcher-*-setup.exe)
+          tag="v$(echo "$file" | sed -E 's/^AutoWiFiSwitcher-(.*)-setup\.exe$/\1/')"
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists: no new builds today."
+            exit 0
+          fi
+
+          gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" \
+            --title "Auto Wi-Fi Switcher $tag" --generate-notes
