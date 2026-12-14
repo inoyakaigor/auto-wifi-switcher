@@ -52,6 +52,9 @@ public sealed partial class MainWindow : Window
 		_watcher = new WifiWatcher(() => _settings);
 
 		InitializeComponent();
+		// x:Bind normally initializes when the window first loads. This window starts hidden,
+		// so without this the tray click and menu commands stay null until it is shown.
+		Bindings.Update();
 
 		AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"));
 		// The cross hides the window: the app lives in the tray.
