@@ -188,6 +188,10 @@ public sealed partial class MainWindow : Window
 		_ = _watcher.ScanAsync();
 	}
 
+	// Windows has no settings link to one network's page; this opens the known networks list.
+	private void OpenKnownNetworks(object sender, RoutedEventArgs e) =>
+		_ = Launcher.LaunchUriAsync(new Uri("ms-settings:network-wifisettings"));
+
 	private void OpenLocationSettings(object sender, RoutedEventArgs e) =>
 		_ = Launcher.LaunchUriAsync(new Uri("ms-settings:privacy-location"));
 

@@ -72,32 +72,50 @@
 						DragItemsCompleted="NetworksReordered"
 						ItemsSource="{x:Bind Networks}"
 						SelectionMode="None">
+						<ListView.ItemContainerStyle>
+							<Style TargetType="ListViewItem">
+								<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+							</Style>
+						</ListView.ItemContainerStyle>
 						<ListView.ItemTemplate>
 							<DataTemplate x:DataType="local:NetworkItem">
-								<StackPanel
-									Padding="0,8"
-									Background="Transparent"
-									Orientation="Horizontal"
-									Spacing="12">
-									<StackPanel.ContextFlyout>
-										<MenuFlyout>
-											<MenuFlyoutItem
-												Click="RemoveNetwork"
-												Tag="{x:Bind}"
-												Text="Remove">
-												<MenuFlyoutItem.Icon>
-													<FontIcon Glyph="&#xE74D;" />
-												</MenuFlyoutItem.Icon>
-											</MenuFlyoutItem>
-										</MenuFlyout>
-									</StackPanel.ContextFlyout>
+								<Grid Padding="0,4" ColumnSpacing="12">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto" />
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+										<ColumnDefinition Width="Auto" />
+									</Grid.ColumnDefinitions>
 									<FontIcon
 										FontFamily="{StaticResource SymbolThemeFontFamily}"
 										Foreground="{x:Bind IconBrush, Mode=OneWay}"
 										Glyph="{x:Bind Glyph, Mode=OneWay}"
 										Opacity="{x:Bind IconOpacity, Mode=OneWay}" />
-									<TextBlock VerticalAlignment="Center" Text="{x:Bind Ssid}" />
-								</StackPanel>
+									<TextBlock
+										Grid.Column="1"
+										VerticalAlignment="Center"
+										Text="{x:Bind Ssid}"
+										TextTrimming="CharacterEllipsis" />
+									<Button
+										Grid.Column="2"
+										AutomationProperties.Name="Network settings"
+										Background="Transparent"
+										BorderThickness="0"
+										Click="OpenKnownNetworks"
+										ToolTipService.ToolTip="Open Wi-Fi known networks in Windows Settings">
+										<FontIcon FontSize="14" Glyph="&#xE713;" />
+									</Button>
+									<Button
+										Grid.Column="3"
+										AutomationProperties.Name="Remove"
+										Background="Transparent"
+										BorderThickness="0"
+										Click="RemoveNetwork"
+										Tag="{x:Bind}"
+										ToolTipService.ToolTip="Remove from the list">
+										<FontIcon FontSize="14" Glyph="&#xE74D;" />
+									</Button>
+								</Grid>
 							</DataTemplate>
 						</ListView.ItemTemplate>
 					</ListView>
