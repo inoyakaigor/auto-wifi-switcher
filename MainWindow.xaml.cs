@@ -33,6 +33,9 @@ public sealed partial class MainWindow : Window
 	private Timer? _forceScanTimer;
 	private Icon? _trayIcon;
 	private bool _shownOnce;
+	private bool _userMaximized;
+
+	private OverlappedPresenter Presenter => (OverlappedPresenter)AppWindow.Presenter;
 
 	internal ObservableCollection<NetworkItem> Networks { get; } = [];
 
@@ -61,6 +64,7 @@ public sealed partial class MainWindow : Window
 		AppWindow.Closing += (_, e) =>
 		{
 			e.Cancel = true;
+			_userMaximized = Presenter.State == OverlappedPresenterState.Maximized;
 			AppWindow.Hide();
 		};
 
@@ -77,8 +81,7 @@ public sealed partial class MainWindow : Window
 
 		_watcher.StateChanged += () => DispatcherQueue.TryEnqueue(RefreshState);
 		_watcher.Switched += ssid => Notify(new AppNotificationBuilder()
-			.AddText($"Switched to {ssid}")
-			.AddText("It is the highest-priority network in range."));
+			.AddText($"Switched to {ssid}"));
 		_watcher.UnknownNetwork += ssid => Notify(new AppNotificationBuilder()
 			.AddText($"{ssid} is not in your list")
 			.AddText("Add it to let Auto Wi-Fi Switcher manage it.")
@@ -96,16 +99,18 @@ public sealed partial class MainWindow : Window
 
 	public void ShowWindow()
 	{
-		AppWindow.Show();
-		Activate();
+		AppWindow.Show(activateWindow: true);
 
-		// A window that was never shown comes up maximized. Restore() only works once the
-		// window is visible, so un-maximize after Show, then set a normal size, centered.
+		// Windows brings this window up maximized on every show, even with SW_SHOWNORMAL, and
+		// Restore() does nothing while it is hidden. So undo it right after showing, unless
+		// the user had maximized the window before closing it.
+		if (!_userMaximized && Presenter.State == OverlappedPresenterState.Maximized)
+			Presenter.Restore();
+
+		// First show: a normal size, centered.
 		if (!_shownOnce)
 		{
 			_shownOnce = true;
-			if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } presenter)
-				presenter.Restore();
 			var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
 			var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 			int w = (int)(560 * scale), h = (int)(680 * scale);
@@ -232,5 +237,4 @@ public sealed partial class MainWindow : Window
 	private static extern uint GetDpiForSystem();
 
 	[DllImport("user32.dll")]
-	private static extern uint GetDpiForWindow(IntPtr hwnd);
-}
+	private static extern uint GetDpiForWindow(IntPtr hwnd);}

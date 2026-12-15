@@ -10,7 +10,12 @@ namespace AutoWiFiSwitcher;
 internal static class SingleInstance
 {
 	// Also used as AppMutex-style id by the installer; must not change between builds.
-	private const string SignalName = "AutoWiFiSwitcher.SingleInstance.3D6A9B1E-74C2-4F0B-A8E5-1C9D2F6B7A40";
+	private const string SignalName = "AutoWiFiSwitcher.SingleInstance.3D6A9B1E-74C2-4F0B-A8E5-1C9D2F6B7A40"
+#if DEBUG
+		// A dev build runs next to the installed one instead of just poking its window.
+		+ ".Debug"
+#endif
+		;
 
 	// Keep the handle: if GC collects it the event disappears and the next launch thinks it is first.
 	private static EventWaitHandle? _signal;
