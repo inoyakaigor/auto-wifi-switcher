@@ -1,15 +1,10 @@
 using System.ComponentModel;
 
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
-
 namespace AutoWiFiSwitcher;
 
 /// <summary>One row of the priority list.</summary>
 public sealed class NetworkItem(string ssid) : INotifyPropertyChanged
 {
-	private static readonly Brush ConnectedBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x87, 0xCE, 0xEB));
-
 	private int? _bars;
 	private bool _isConnected;
 
@@ -38,7 +33,8 @@ public sealed class NetworkItem(string ssid) : INotifyPropertyChanged
 
 	public double IconOpacity => _bars is null ? 0.35 : 1;
 
-	public Brush IconBrush => _isConnected
-		? ConnectedBrush
-		: (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
+	// Two icons in the row instead of one brush property: the plain one inherits the theme
+	// foreground, which a brush read from code would freeze at the theme active at startup.
+	public bool IsConnected => _isConnected;
+	public bool IsNotConnected => !_isConnected;
 }

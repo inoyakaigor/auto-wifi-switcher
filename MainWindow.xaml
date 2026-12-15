@@ -85,11 +85,13 @@
 										<ColumnDefinition Width="*" />
 										<ColumnDefinition Width="Auto" />
 									</Grid.ColumnDefinitions>
-									<FontIcon
-										FontFamily="{StaticResource SymbolThemeFontFamily}"
-										Foreground="{x:Bind IconBrush, Mode=OneWay}"
-										Glyph="{x:Bind Glyph, Mode=OneWay}"
-										Opacity="{x:Bind IconOpacity, Mode=OneWay}" />
+									<Grid Opacity="{x:Bind IconOpacity, Mode=OneWay}">
+										<FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" Visibility="{x:Bind IsNotConnected, Mode=OneWay}" />
+										<FontIcon
+											Foreground="#87CEEB"
+											Glyph="{x:Bind Glyph, Mode=OneWay}"
+											Visibility="{x:Bind IsConnected, Mode=OneWay}" />
+									</Grid>
 									<TextBlock
 										Grid.Column="1"
 										VerticalAlignment="Center"
