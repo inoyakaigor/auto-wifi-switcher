@@ -84,7 +84,6 @@
 										<ColumnDefinition Width="Auto" />
 										<ColumnDefinition Width="*" />
 										<ColumnDefinition Width="Auto" />
-										<ColumnDefinition Width="Auto" />
 									</Grid.ColumnDefinitions>
 									<FontIcon
 										FontFamily="{StaticResource SymbolThemeFontFamily}"
@@ -98,15 +97,6 @@
 										TextTrimming="CharacterEllipsis" />
 									<Button
 										Grid.Column="2"
-										AutomationProperties.Name="Network settings"
-										Background="Transparent"
-										BorderThickness="0"
-										Click="OpenKnownNetworks"
-										ToolTipService.ToolTip="Open Wi-Fi known networks in Windows Settings">
-										<FontIcon FontSize="14" Glyph="&#xE713;" />
-									</Button>
-									<Button
-										Grid.Column="3"
 										AutomationProperties.Name="Remove"
 										Background="Transparent"
 										BorderThickness="0"
