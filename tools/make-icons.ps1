@@ -21,33 +21,48 @@ function New-Frame([int]$s, [System.Drawing.Color]$color, [bool]$warn) {
     $g.SmoothingMode = 'AntiAlias'
     $g.PixelOffsetMode = 'HighQuality'
 
-    # Three Wi-Fi arcs around a point near the bottom; the text takes the place of the dot.
+    # Wi-Fi mark: a dot near the bottom and three arcs around it. A big "A" sits in the
+    # middle, and the arcs are cut around it so the letter never touches them.
     $cx = $s / 2.0
     $cy = $s * 0.90
-    $stroke = [Math]::Max(1.4, $s * 0.085)
+    $stroke = [Math]::Max(1.3, $s * 0.07)
     $pen = [System.Drawing.Pen]::new($color, $stroke)
     $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    # Small frames get two arcs: three would leave no room for the letter between them.
-    $radii = if ($s -lt 32) { 0.46, 0.74 } else { 0.36, 0.55, 0.74 }
-    foreach ($r in $radii) {
-        $rad = $r * $s
-        $g.DrawArc($pen, [float]($cx - $rad), [float]($cy - $rad), [float](2 * $rad), [float](2 * $rad), -132, 84)
+    # The inner arc is wide so its ends show on both sides of the letter's legs.
+    foreach ($arc in @(@(0.28, 150), @(0.52, 96), @(0.76, 80))) {
+        $rad = $arc[0] * $s
+        $g.DrawArc($pen, [float]($cx - $rad), [float]($cy - $rad), [float](2 * $rad), [float](2 * $rad), [float](-90 - $arc[1] / 2), [float]$arc[1])
     }
+    $dot = [Math]::Max(1.0, $s * 0.06)
+    $g.FillEllipse([System.Drawing.SolidBrush]::new($color), [float]($cx - $dot), [float]($cy - $dot), [float](2 * $dot), [float](2 * $dot))
 
-    # ponytail: below 32 px "AUTO" is ~3 px tall and turns into a smear, so small frames show "A".
-    $text = if ($s -lt 32) { 'A' } else { 'AUTO' }
     $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $family = [System.Drawing.FontFamily]::new('Segoe UI')
-    $path.AddString($text, $family, [int][System.Drawing.FontStyle]::Bold, 100, [System.Drawing.PointF]::new(0, 0), [System.Drawing.StringFormat]::GenericTypographic)
+    $path.AddString('A', $family, [int][System.Drawing.FontStyle]::Bold, 100, [System.Drawing.PointF]::new(0, 0), [System.Drawing.StringFormat]::GenericTypographic)
     $b = $path.GetBounds()
-    $maxW = if ($text -eq 'A') { $s * 0.34 } else { $s * 0.56 }
-    $maxH = if ($text -eq 'A') { $s * 0.28 } else { $s * 0.22 }
-    $k = [Math]::Min($maxW / $b.Width, $maxH / $b.Height)
+    $k = ($s * 0.46) / $b.Height
     $m = [System.Drawing.Drawing2D.Matrix]::new()
-    $m.Translate([float]($cx - $b.Width * $k / 2), [float]($cy - $b.Height * $k - $s * 0.02))
+    $m.Translate([float]($cx - $b.Width * $k / 2), [float]($s * 0.20))
     $m.Scale([float]$k, [float]$k)
     $m.Translate([float](-$b.X), [float](-$b.Y))
     $path.Transform($m)
+
+    # Clear the letter's whole triangle plus a margin (arcs must not show inside the A), then draw it.
+    $lb = $path.GetBounds()
+    $pad = [Math]::Max(1.0, $s * 0.07)
+    $hull = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $hull.AddPolygon([System.Drawing.PointF[]]@(
+        [System.Drawing.PointF]::new([float]$cx, [float]($lb.Top - $pad)),
+        [System.Drawing.PointF]::new([float]($lb.Left - $pad), [float]($lb.Bottom + $pad)),
+        [System.Drawing.PointF]::new([float]($lb.Right + $pad), [float]($lb.Bottom + $pad))))
+    $gap = $path.Clone()
+    $gap.Widen([System.Drawing.Pen]::new([System.Drawing.Color]::Black, [float](2 * $pad)))
+    $clear = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::Transparent)
+    $g.CompositingMode = 'SourceCopy'
+    $g.FillPath($clear, $hull)
+    $g.FillPath($clear, $gap)
+    $g.FillPath($clear, $path)
+    $g.CompositingMode = 'SourceOver'
     $g.FillPath([System.Drawing.SolidBrush]::new($color), $path)
 
     if ($warn) {
