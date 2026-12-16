@@ -15,55 +15,55 @@ New-Item -ItemType Directory -Force $assets | Out-Null
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 256
 
+function New-RoundPen([float]$width, [System.Drawing.Color]$c) {
+    $p = [System.Drawing.Pen]::new($c, $width)
+    $p.StartCap = 'Round'; $p.EndCap = 'Round'; $p.LineJoin = 'Round'
+    return $p
+}
+
 function New-Frame([int]$s, [System.Drawing.Color]$color, [bool]$warn) {
     $bmp = [System.Drawing.Bitmap]::new($s, $s, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.PixelOffsetMode = 'HighQuality'
 
-    # Wi-Fi mark: a dot near the bottom and three arcs around it. A big "A" sits in the
-    # middle, and the arcs are cut around it so the letter never touches them.
+    # Wi-Fi mark: the Wifi glyph (E701) from Segoe Fluent Icons, scaled to the frame.
     $cx = $s / 2.0
-    $cy = $s * 0.90
-    $stroke = [Math]::Max(1.3, $s * 0.07)
-    $pen = [System.Drawing.Pen]::new($color, $stroke)
-    $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-    # The inner arc is wide so its ends show on both sides of the letter's legs.
-    foreach ($arc in @(@(0.28, 150), @(0.52, 96), @(0.76, 80))) {
-        $rad = $arc[0] * $s
-        $g.DrawArc($pen, [float]($cx - $rad), [float]($cy - $rad), [float](2 * $rad), [float](2 * $rad), [float](-90 - $arc[1] / 2), [float]$arc[1])
-    }
-    $dot = [Math]::Max(1.0, $s * 0.06)
-    $g.FillEllipse([System.Drawing.SolidBrush]::new($color), [float]($cx - $dot), [float]($cy - $dot), [float](2 * $dot), [float](2 * $dot))
-
-    $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $family = [System.Drawing.FontFamily]::new('Segoe UI')
-    $path.AddString('A', $family, [int][System.Drawing.FontStyle]::Bold, 100, [System.Drawing.PointF]::new(0, 0), [System.Drawing.StringFormat]::GenericTypographic)
-    $b = $path.GetBounds()
-    $k = ($s * 0.46) / $b.Height
+    $wifi = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $wifi.AddString([string][char]0xE701, [System.Drawing.FontFamily]::new('Segoe Fluent Icons'), 0, 100, [System.Drawing.PointF]::new(0, 0), [System.Drawing.StringFormat]::GenericTypographic)
+    $wb = $wifi.GetBounds()
+    $wk = ($s * 0.96) / $wb.Width
     $m = [System.Drawing.Drawing2D.Matrix]::new()
-    $m.Translate([float]($cx - $b.Width * $k / 2), [float]($s * 0.20))
-    $m.Scale([float]$k, [float]$k)
-    $m.Translate([float](-$b.X), [float](-$b.Y))
-    $path.Transform($m)
+    $m.Translate([float]($cx - $wb.Width * $wk / 2), [float]($s * 0.90 - $wb.Height * $wk))
+    $m.Scale([float]$wk, [float]$wk)
+    $m.Translate([float](-$wb.X), [float](-$wb.Y))
+    $wifi.Transform($m)
+    $g.FillPath([System.Drawing.SolidBrush]::new($color), $wifi)
 
-    # Clear the letter's whole triangle plus a margin (arcs must not show inside the A), then draw it.
-    $lb = $path.GetBounds()
-    $pad = [Math]::Max(1.0, $s * 0.07)
-    $hull = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $hull.AddPolygon([System.Drawing.PointF[]]@(
-        [System.Drawing.PointF]::new([float]$cx, [float]($lb.Top - $pad)),
-        [System.Drawing.PointF]::new([float]($lb.Left - $pad), [float]($lb.Bottom + $pad)),
-        [System.Drawing.PointF]::new([float]($lb.Right + $pad), [float]($lb.Bottom + $pad))))
-    $gap = $path.Clone()
-    $gap.Widen([System.Drawing.Pen]::new([System.Drawing.Color]::Black, [float](2 * $pad)))
-    $clear = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::Transparent)
+    # The letter A as strokes with round caps and joins: that gives it rounded corners.
+    $t = [Math]::Max(1.6, $s * 0.11)
+    $top = $s * 0.12 + $t / 2
+    # Low enough that the inner arc's middle falls inside the letter and is cleared with it.
+    $bottom = $s * 0.75 - $t / 2
+    $half = ($bottom - $top) * 0.42
+    $apex = [System.Drawing.PointF]::new([float]$cx, [float]$top)
+    $left = [System.Drawing.PointF]::new([float]($cx - $half), [float]$bottom)
+    $right = [System.Drawing.PointF]::new([float]($cx + $half), [float]$bottom)
+    $barY = $top + ($bottom - $top) * 0.64
+    $barX = $half * 0.64
+    $letter = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $letter.AddLines([System.Drawing.PointF[]]@($left, $apex, $right))
+    $letter.StartFigure()
+    $letter.AddLine([float]($cx - $barX), [float]$barY, [float]($cx + $barX), [float]$barY)
+
+    # Clear the inside of the letter and a margin around it, so the arcs never touch it.
+    $pad = [Math]::Max(1.0, $s * 0.06)
+    $clear = [System.Drawing.Color]::Transparent
     $g.CompositingMode = 'SourceCopy'
-    $g.FillPath($clear, $hull)
-    $g.FillPath($clear, $gap)
-    $g.FillPath($clear, $path)
+    $g.FillPolygon([System.Drawing.SolidBrush]::new($clear), [System.Drawing.PointF[]]@($apex, $left, $right))
+    $g.DrawPath((New-RoundPen ($t + 2 * $pad) $clear), $letter)
     $g.CompositingMode = 'SourceOver'
-    $g.FillPath([System.Drawing.SolidBrush]::new($color), $path)
+    $g.DrawPath((New-RoundPen $t $color), $letter)
 
     if ($warn) {
         # Red warning triangle over the bottom-right quarter: no location access, no scanning.
