@@ -41,7 +41,7 @@ function New-Frame([int]$s, [System.Drawing.Color]$color, [bool]$warn) {
     $g.FillPath([System.Drawing.SolidBrush]::new($color), $wifi)
 
     # The letter A as strokes with round caps and joins: that gives it rounded corners.
-    $t = [Math]::Max(1.6, $s * 0.11)
+    $t = [Math]::Max(1.6, $s * 0.09)
     # The apex's outer edge sits on the top arc's outer edge, so the letter doesn't stick out.
     $top = $wifi.GetBounds().Top + $t / 2
     # Low enough that the inner arc's middle falls inside the letter and is cleared with it.
