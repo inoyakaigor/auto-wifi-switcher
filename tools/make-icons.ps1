@@ -69,13 +69,18 @@ function New-Frame([int]$s, [System.Drawing.Color]$color, [bool]$warn) {
     if ($warn) {
         # Red warning triangle over the bottom-right quarter: no location access, no scanning.
         $h = $s / 2.0
-        $font = [System.Drawing.Font]::new('Segoe Fluent Icons', [float]$h, [System.Drawing.GraphicsUnit]::Pixel)
-        $fmt = [System.Drawing.StringFormat]::new()
-        $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
-        $rect = [System.Drawing.RectangleF]::new([float]($s - $h), [float]($s - $h), [float]$h, [float]$h)
-        $g.TextRenderingHint = 'AntiAliasGridFit'
-        # E814 = IncidentTriangle (filled) from Segoe Fluent Icons.
-        $g.DrawString([string][char]0xE814, $font, [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 0xE8, 0x11, 0x23)), $rect, $fmt)
+        # E814 = IncidentTriangle (filled) from Segoe Fluent Icons. Drawn as a path fitted to
+        # the square: DrawString clipped the glyph's tip at its layout rectangle.
+        $tri = [System.Drawing.Drawing2D.GraphicsPath]::new()
+        $tri.AddString([string][char]0xE814, [System.Drawing.FontFamily]::new('Segoe Fluent Icons'), 0, 100, [System.Drawing.PointF]::new(0, 0), [System.Drawing.StringFormat]::GenericTypographic)
+        $tb = $tri.GetBounds()
+        $tk = $h / [Math]::Max($tb.Width, $tb.Height)
+        $m = [System.Drawing.Drawing2D.Matrix]::new()
+        $m.Translate([float]($s - $tb.Width * $tk), [float]($s - $tb.Height * $tk))
+        $m.Scale([float]$tk, [float]$tk)
+        $m.Translate([float](-$tb.X), [float](-$tb.Y))
+        $tri.Transform($m)
+        $g.FillPath([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 0xE8, 0x11, 0x23)), $tri)
     }
 
     $g.Dispose()
