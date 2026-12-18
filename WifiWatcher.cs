@@ -18,11 +18,12 @@ namespace AutoWiFiSwitcher;
 /// </summary>
 internal sealed class WifiWatcher(Func<Settings> settings)
 {
-	private static readonly TimeSpan RetryFailedAfter = TimeSpan.FromMinutes(5);
+	private static readonly TimeSpan FirstRetry = TimeSpan.FromMinutes(1);
+	private static readonly TimeSpan MaxRetry = TimeSpan.FromMinutes(30);
 
 	private readonly SemaphoreSlim _gate = new(1, 1);
 	private readonly HashSet<string> _suggested = [];
-	private readonly Dictionary<string, DateTime> _failed = [];
+	private readonly Dictionary<string, (DateTime RetryAt, TimeSpan Delay)> _failed = [];
 	private WiFiAdapter? _adapter;
 
 	/// <summary>SSID → signal bars of every network in range.</summary>
@@ -115,8 +116,9 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			if (target is null || target == connected)
 				return;
 
-			// A wrong password or a captive network would fail every event; give it a rest.
-			if (_failed.TryGetValue(target, out var failedAt) && DateTime.UtcNow - failedAt < RetryFailedAfter)
+			// A wrong password would fail on every event and drop the current connection each time,
+			// so a failed network rests: 1 min, then doubling up to 30 min.
+			if (_failed.TryGetValue(target, out var failed) && DateTime.UtcNow < failed.RetryAt)
 				return;
 
 			var result = await _adapter.ConnectAsync(networks[target], WiFiReconnectionKind.Automatic);
@@ -127,7 +129,11 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			}
 			else
 			{
-				_failed[target] = DateTime.UtcNow;
+				// Typical case: a phone hotspot that isn't up yet. Nothing else may trigger a new
+				// evaluation while the current connection is stable, so scan again when the rest ends.
+				var delay = failed.Delay == default ? FirstRetry : TimeSpan.FromTicks(Math.Min(failed.Delay.Ticks * 2, MaxRetry.Ticks));
+				_failed[target] = (DateTime.UtcNow + delay, delay);
+				_ = Task.Delay(delay).ContinueWith(_ => ScanAsync());
 			}
 		}
 		catch (Exception)
