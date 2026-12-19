@@ -68,6 +68,7 @@ public sealed partial class MainWindow : Window
 			Networks.Add(new NetworkItem(ssid));
 		ForceScanCheckBox.IsChecked = _settings.ForceScan;
 		NoSuggestCheckBox.IsChecked = !_settings.SuggestUnknown;
+		NoNotifyCheckBox.IsChecked = !_settings.NotifySwitch;
 		ApplyForceScan();
 
 		// The window is never activated at start, so the tray icon has to be created by hand.
@@ -76,8 +77,11 @@ public sealed partial class MainWindow : Window
 		_uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateTrayIcon);
 
 		_watcher.StateChanged += () => DispatcherQueue.TryEnqueue(RefreshState);
-		_watcher.Switched += ssid => Notify(new AppNotificationBuilder()
-			.AddText($"Switched to {ssid}"));
+		_watcher.Switched += ssid =>
+		{
+			if (_settings.NotifySwitch)
+				Notify(new AppNotificationBuilder().AddText($"Switched to {ssid}"));
+		};
 		_watcher.UnknownNetwork += ssid => Notify(new AppNotificationBuilder()
 			.AddText($"{ssid} is not in your list")
 			.AddText("Add it to let Auto Wi-Fi Switcher manage it.")
@@ -201,6 +205,12 @@ public sealed partial class MainWindow : Window
 	private void NoSuggestChanged(object sender, RoutedEventArgs e)
 	{
 		_settings.SuggestUnknown = NoSuggestCheckBox.IsChecked != true;
+		_settings.Save();
+	}
+
+	private void NoNotifyChanged(object sender, RoutedEventArgs e)
+	{
+		_settings.NotifySwitch = NoNotifyCheckBox.IsChecked != true;
 		_settings.Save();
 	}
 

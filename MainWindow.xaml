@@ -132,6 +132,10 @@
 						x:Name="NoSuggestCheckBox"
 						Click="NoSuggestChanged"
 						Content="Don't suggest adding unknown networks" />
+					<CheckBox
+						x:Name="NoNotifyCheckBox"
+						Click="NoNotifyChanged"
+						Content="Don't show switch notifications" />
 					<TextBlock
 						Margin="0,20,0,0"
 						FontSize="30"
