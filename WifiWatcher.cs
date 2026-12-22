@@ -20,10 +20,12 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 {
 	private static readonly TimeSpan FirstRetry = TimeSpan.FromMinutes(1);
 	private static readonly TimeSpan MaxRetry = TimeSpan.FromMinutes(30);
+	private static readonly TimeSpan Settle = TimeSpan.FromSeconds(15);
 
 	private readonly SemaphoreSlim _gate = new(1, 1);
 	private readonly HashSet<string> _suggested = [];
 	private readonly Dictionary<string, (DateTime RetryAt, TimeSpan Delay)> _failed = [];
+	private DateTime _settledAt;
 	private WiFiAdapter? _adapter;
 
 	/// <summary>SSID → signal bars of every network in range.</summary>
@@ -129,9 +131,19 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 				return;
 			}
 
+			// Right after a connect Windows reports no connected network for a few seconds, and every
+			// status change in that time would start the same connect again. Let it settle first.
+			if (DateTime.UtcNow < _settledAt)
+			{
+				Log.Write("  last connect is still settling, skipping");
+				return;
+			}
+
 			Log.Write($"  connecting to {target}");
 			var result = await _adapter.ConnectAsync(networks[target], WiFiReconnectionKind.Automatic);
 			Log.Write($"  {target}: {result.ConnectionStatus}");
+			_settledAt = DateTime.UtcNow + Settle;
+			_ = Task.Delay(Settle).ContinueWith(_ => EvaluateAsync("settled"));
 			if (result.ConnectionStatus == WiFiConnectionStatus.Success)
 			{
 				_failed.Remove(target);
