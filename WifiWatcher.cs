@@ -41,6 +41,7 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 		LocationDenied = access != WiFiAccessStatus.Allowed;
 		if (!LocationDenied)
 			_adapter = (await WiFiAdapter.FindAllAdaptersAsync()).FirstOrDefault();
+		Log.Write($"start: access={access}, adapter={(_adapter is null ? "none" : "found")}");
 
 		if (_adapter is null)
 		{
@@ -48,8 +49,8 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			return;
 		}
 
-		_adapter.AvailableNetworksChanged += (_, _) => _ = EvaluateAsync();
-		NetworkInformation.NetworkStatusChanged += _ => _ = EvaluateAsync();
+		_adapter.AvailableNetworksChanged += (_, _) => _ = EvaluateAsync("networks changed");
+		NetworkInformation.NetworkStatusChanged += _ => _ = EvaluateAsync("network status changed");
 		await ScanAsync();
 	}
 
@@ -64,8 +65,9 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 		catch (UnauthorizedAccessException)
 		{
 			LocationDenied = true;
+			Log.Write("scan: access denied");
 		}
-		await EvaluateAsync();
+		await EvaluateAsync("scan");
 	}
 
 	/// <summary>Lets a dismissed suggestion come back, e.g. after the user removed the network from the list.</summary>
@@ -75,7 +77,7 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			_suggested.Remove(ssid);
 	}
 
-	private async Task EvaluateAsync()
+	private async Task EvaluateAsync(string reason)
 	{
 		if (_adapter is null)
 			return;
@@ -101,6 +103,8 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			StateChanged?.Invoke();
 
 			var s = settings();
+			var known = string.Join(", ", s.Priority.Where(networks.ContainsKey).Select(n => $"{n}({networks[n].SignalBars})"));
+			Log.Write($"{reason}: connected={connected ?? "none"}, in range from list=[{known}], all in range={networks.Count}");
 			if (connected is not null && !s.Priority.Contains(connected))
 			{
 				bool isNew;
@@ -108,6 +112,7 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 					isNew = _suggested.Add(connected);
 				if (s.SuggestUnknown && !s.Ignored.Contains(connected) && isNew)
 					UnknownNetwork?.Invoke(connected);
+				Log.Write($"  {connected} is not in the list, staying");
 				return;
 			}
 
@@ -119,9 +124,14 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 			// A wrong password would fail on every event and drop the current connection each time,
 			// so a failed network rests: 1 min, then doubling up to 30 min.
 			if (_failed.TryGetValue(target, out var failed) && DateTime.UtcNow < failed.RetryAt)
+			{
+				Log.Write($"  {target} failed recently, next try at {failed.RetryAt.ToLocalTime():HH:mm:ss}");
 				return;
+			}
 
+			Log.Write($"  connecting to {target}");
 			var result = await _adapter.ConnectAsync(networks[target], WiFiReconnectionKind.Automatic);
+			Log.Write($"  {target}: {result.ConnectionStatus}");
 			if (result.ConnectionStatus == WiFiConnectionStatus.Success)
 			{
 				_failed.Remove(target);
@@ -134,10 +144,12 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 				var delay = failed.Delay == default ? FirstRetry : TimeSpan.FromTicks(Math.Min(failed.Delay.Ticks * 2, MaxRetry.Ticks));
 				_failed[target] = (DateTime.UtcNow + delay, delay);
 				_ = Task.Delay(delay).ContinueWith(_ => ScanAsync());
+				Log.Write($"  next try in {delay.TotalMinutes} min");
 			}
 		}
-		catch (Exception)
+		catch (Exception e)
 		{
+			Log.Write($"  error: {e.GetType().Name}: {e.Message}");
 			// The adapter can vanish mid-call (sleep, airplane mode); the next event tries again.
 		}
 		finally

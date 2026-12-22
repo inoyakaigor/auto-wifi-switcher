@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window
 		CloseCommand = Command(() => Application.Current.Exit());
 
 		_settings = Settings.Load() ?? FirstRunSettings();
+		Log.Enabled = _settings.WriteLog;
 		_watcher = new WifiWatcher(() => _settings);
 
 		InitializeComponent();
@@ -69,6 +70,7 @@ public sealed partial class MainWindow : Window
 		ForceScanCheckBox.IsChecked = _settings.ForceScan;
 		NoSuggestCheckBox.IsChecked = !_settings.SuggestUnknown;
 		NoNotifyCheckBox.IsChecked = !_settings.NotifySwitch;
+		WriteLogCheckBox.IsChecked = _settings.WriteLog;
 		ApplyForceScan();
 
 		// The window is never activated at start, so the tray icon has to be created by hand.
@@ -211,6 +213,12 @@ public sealed partial class MainWindow : Window
 	private void NoNotifyChanged(object sender, RoutedEventArgs e)
 	{
 		_settings.NotifySwitch = NoNotifyCheckBox.IsChecked != true;
+		_settings.Save();
+	}
+
+	private void WriteLogChanged(object sender, RoutedEventArgs e)
+	{
+		_settings.WriteLog = Log.Enabled = WriteLogCheckBox.IsChecked == true;
 		_settings.Save();
 	}
 

@@ -16,6 +16,7 @@ internal sealed class Settings
 	public bool ForceScan { get; set; }
 	public bool SuggestUnknown { get; set; } = true;
 	public bool NotifySwitch { get; set; } = true;
+	public bool WriteLog { get; set; }
 
 	public static readonly string DataDirectory = Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

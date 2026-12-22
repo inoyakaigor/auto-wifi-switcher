@@ -136,6 +136,10 @@
 						x:Name="NoNotifyCheckBox"
 						Click="NoNotifyChanged"
 						Content="Don't show switch notifications" />
+					<CheckBox
+						x:Name="WriteLogCheckBox"
+						Click="WriteLogChanged"
+						Content="Write a log (log.txt next to settings.json)" />
 					<TextBlock
 						Margin="0,20,0,0"
 						FontSize="30"
