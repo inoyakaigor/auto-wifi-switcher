@@ -102,7 +102,12 @@ public sealed partial class MainWindow : Window
 	public void ShowWindow()
 	{
 		AppWindow.Show();
+		if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } minimized)
+			minimized.Restore();
 		Activate();
+		// Activate() alone leaves the window behind the active window of another app.
+		var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+		SetForegroundWindow(hwnd);
 
 		// A window that was never shown comes up maximized. Restore() only works once the
 		// window is visible, so un-maximize after Show, then set a normal size, centered.
@@ -111,7 +116,7 @@ public sealed partial class MainWindow : Window
 			_shownOnce = true;
 			if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } presenter)
 				presenter.Restore();
-			var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+			var scale = GetDpiForWindow(hwnd) / 96.0;
 			var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 			int w = (int)(560 * scale), h = (int)(680 * scale);
 			AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
@@ -250,4 +255,7 @@ public sealed partial class MainWindow : Window
 
 	[DllImport("user32.dll")]
 	private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+	[DllImport("user32.dll")]
+	private static extern bool SetForegroundWindow(IntPtr hwnd);
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace AutoWiFiSwitcher;
@@ -26,6 +27,8 @@ internal static class SingleInstance
 		_signal = new EventWaitHandle(false, EventResetMode.AutoReset, SignalName, out bool createdNew);
 		if (!createdNew)
 		{
+			// Windows lets only the process the user just started come to the front; pass that right on.
+			AllowSetForegroundWindow(AnyProcess);
 			_signal.Set();
 			_signal.Dispose();
 			_signal = null;
@@ -43,4 +46,9 @@ internal static class SingleInstance
 		{ IsBackground = true, Name = "SingleInstance listener" }.Start();
 		return true;
 	}
+
+	private const int AnyProcess = -1;
+
+	[DllImport("user32.dll")]
+	private static extern bool AllowSetForegroundWindow(int processId);
 }
