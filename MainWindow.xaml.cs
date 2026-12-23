@@ -231,8 +231,14 @@ public sealed partial class MainWindow : Window
 	{
 		_forceScanTimer?.Dispose();
 		_forceScanTimer = _settings.ForceScan
-			? new Timer(_ => _ = _watcher.ScanAsync(), null, ForceScanInterval, ForceScanInterval)
+			? new Timer(_ => ScanOnTimer(), null, ForceScanInterval, ForceScanInterval)
 			: null;
+	}
+
+	private void ScanOnTimer()
+	{
+		if (_watcher.CouldSwitchToBetter)
+			_ = _watcher.ScanAsync();
 	}
 
 	private static void Notify(AppNotificationBuilder builder) =>

@@ -5,10 +5,10 @@ A Windows tray app that keeps you on your preferred Wi-Fi network. When a networ
 ## Using it
 
 - **Left-click the tray icon** to open the window.
-- **Networks tab.** Drag networks to set their priority; the top one wins. Right-click a network to remove it. **Import from Windows** adds the networks Windows has saved.
+- **Networks tab.** Drag networks to set their priority; the top one wins. The bin button removes a network. **Import from Windows** adds the networks Windows has saved.
 - When you connect to a network that is not in the list, a notification offers **Add** or **Ignore**.
 - **Settings & Credits tab:**
-  - **Force scan every 60 seconds:** use this if switching feels slow. By default the app waits for Windows' own scans.
+  - **Look for a better network every 60 seconds:** use this if switching feels slow. The scan pauses while you are on the top network in your list. When off, the app waits for Windows' own scans, which can take many minutes. Off by default.
   - **Don't suggest adding unknown networks:** turns off the Add/Ignore notification.
 - **Right-click the tray icon** for **Check for updates** and **Close**.
 

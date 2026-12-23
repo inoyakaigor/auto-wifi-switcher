@@ -127,7 +127,15 @@
 					<CheckBox
 						x:Name="ForceScanCheckBox"
 						Click="ForceScanChanged"
-						Content="Force scan every 60 seconds" />
+						AutomationProperties.HelpText="{x:Bind ForceScanHint.Text}"
+						Content="Look for a better network every 60 seconds" />
+					<TextBlock
+						x:Name="ForceScanHint"
+						Margin="28,-8,0,4"
+						Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+						Style="{StaticResource CaptionTextBlockStyle}"
+						Text="Pauses while you are on the top network in your list. When off, the app waits for Windows to scan, which can take many minutes."
+						TextWrapping="Wrap" />
 					<CheckBox
 						x:Name="NoSuggestCheckBox"
 						Click="NoSuggestChanged"

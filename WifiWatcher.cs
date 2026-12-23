@@ -33,6 +33,21 @@ internal sealed class WifiWatcher(Func<Settings> settings)
 	public string? ConnectedSsid { get; private set; }
 	public bool LocationDenied { get; private set; }
 
+	/// <summary>
+	/// True while a scan could find a better network: not connected, or on a listed network that is not the first.
+	/// On an unlisted network the watcher never switches, so there is nothing to look for.
+	/// </summary>
+	public bool CouldSwitchToBetter
+	{
+		get
+		{
+			var priority = settings().Priority;
+			var connected = ConnectedSsid;
+			return priority.Count > 0
+				&& (connected is null || (connected != priority[0] && priority.Contains(connected)));
+		}
+	}
+
 	public event Action? StateChanged;
 	public event Action<string>? Switched;
 	public event Action<string>? UnknownNetwork;
